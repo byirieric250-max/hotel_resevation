@@ -1,7 +1,5 @@
-
 FROM php:8.5-apache
 
-# Install PHP extensions and system dependencies
 RUN apt-get update && apt-get install -y \
     git unzip libzip-dev libpng-dev libjpeg-dev libfreetype6-dev libonig-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
@@ -9,10 +7,8 @@ RUN apt-get update && apt-get install -y \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Configure Apache to serve Laravel's public directory
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' \
@@ -24,13 +20,10 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' \
 
 WORKDIR /var/www/html
 
-# Copy Laravel project, including TiDB certificate
 COPY . .
 
-# Install production dependencies
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
-# Prepare Laravel storage directories and permissions
 RUN mkdir -p storage/framework/cache/data \
     storage/framework/sessions \
     storage/framework/views \
@@ -41,5 +34,4 @@ RUN mkdir -p storage/framework/cache/data \
 
 EXPOSE 10000
 
-# Run database migrations before starting Apache
-CMD ["sh", "-c", "su -s /bin/sh www-data -c 'php artisan migrate --force' && exec apache2-foreground"]
+CMD ["sh", "-c", "su -s /bin/sh www-data -c 'php artisan optimize:clear && php artisan migrate --force' && exec apache2-foreground"]
