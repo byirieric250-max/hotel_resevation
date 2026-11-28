@@ -1,8 +1,9 @@
+
 FROM php:8.5-apache
 
 # Install PHP extensions and system dependencies
 RUN apt-get update && apt-get install -y \
-    git unzip libzip-dev libpng-dev libjpeg-dev libfreetype6-dev \
+    git unzip libzip-dev libpng-dev libjpeg-dev libfreetype6-dev libonig-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip \
     && apt-get clean \
@@ -23,7 +24,7 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' \
 
 WORKDIR /var/www/html
 
-# Copy the Laravel project, including the TiDB certificate
+# Copy Laravel project, including TiDB certificate
 COPY . .
 
 # Install production dependencies
