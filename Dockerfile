@@ -1,4 +1,3 @@
-
 FROM php:8.5-apache
 
 # Install PHP extensions and system dependencies
@@ -24,15 +23,22 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' \
 
 WORKDIR /var/www/html
 
-# Copy the Laravel project
+# Copy the Laravel project, including the TiDB certificate
 COPY . .
 
-# Install production PHP dependencies
+# Install production dependencies
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
-# Set Laravel storage permissions
-RUN chown -R www-data:www-data storage bootstrap/cache
+# Prepare Laravel storage directories and permissions
+RUN mkdir -p storage/framework/cache/data \
+    storage/framework/sessions \
+    storage/framework/views \
+    storage/logs \
+    bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod -R ug+rwX storage bootstrap/cache
 
 EXPOSE 10000
 
-CMD ["apache2-foreground"]
+# Run database migrations before starting Apache
+CMD ["sh", "-c", "su -s /bin/sh www-data -c 'php artisan migrate --force' && exec apache2-foreground"]
